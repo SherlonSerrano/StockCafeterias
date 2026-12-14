@@ -1,0 +1,16 @@
+@model IEnumerable<CierreDia>
+@{ ViewData["Title"] = "Cierres diarios"; }
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div><h2>Cierres diarios</h2><p class="text-muted mb-0">Historial de los últimos 50 cierres de inventario.</p></div>
+    <a asp-action="Registrar" class="btn btn-success"><i class="bi bi-plus-lg me-1"></i>Nuevo cierre</a>
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-striped align-middle mb-0">
+    <thead class="table-dark"><tr><th>Nro.</th><th>Cafetería</th><th>Fecha</th><th>Responsable</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var c in Model)
+    {
+        <tr><td>@c.IdCierreDia</td><td>@c.IdLocalNavigation.Nombre</td><td>@c.FechaCierre.ToString("dd/MM/yyyy HH:mm")</td><td>@c.IdUsuarioNavigation.NombreUsuario</td><td><a asp-action="Detalle" asp-route-id="@c.IdCierreDia" class="btn btn-sm btn-outline-info">Ver detalle</a></td></tr>
+    }
+    @if (!Model.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">No hay cierres registrados.</td></tr> }
+    </tbody>
+</table></div></div>

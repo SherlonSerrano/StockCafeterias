@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using StockCafeterias.Datos.Contexto;
 
 namespace StockCafeterias.Datos;
@@ -6,6 +6,7 @@ namespace StockCafeterias.Datos;
 public static class Conexion
 {
     public static string Cadena { get; set; } =
+        Environment.GetEnvironmentVariable("STOCKCAFETERIAS_CONNECTION") ??
         "Server=localhost;Database=StockCafeterias;Trusted_Connection=True;TrustServerCertificate=True;";
 
     public static StockCafeteriasContext CrearContexto()

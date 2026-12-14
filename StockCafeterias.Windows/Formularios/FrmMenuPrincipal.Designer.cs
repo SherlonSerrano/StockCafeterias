@@ -73,7 +73,7 @@ partial class FrmMenuPrincipal
         lblSubtitulo.Name = "lblSubtitulo";
         lblSubtitulo.Size = new Size(610, 28);
         lblSubtitulo.TabIndex = 1;
-        lblSubtitulo.Text = "Sistema de Control de Inventario Multi-Local | PA3 - Login y Registro";
+        lblSubtitulo.Text = "Sistema de Control de Inventario Multi-Local | EI - Control de Inventario";
         // 
         // lblTitulo
         // 

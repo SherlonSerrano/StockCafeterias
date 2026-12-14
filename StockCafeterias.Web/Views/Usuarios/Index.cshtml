@@ -109,6 +109,7 @@
         </table>
     </div>
     <div class="card-footer bg-white text-muted small">
-        Total de registros mostrados: <strong>@Model.Count()</strong>
+        Total de registros mostrados: <strong>@Model.Count()</strong> de <strong>@ViewBag.TotalRegistros</strong>
+        <partial name="_PaginacionCrud" />
     </div>
 </div>

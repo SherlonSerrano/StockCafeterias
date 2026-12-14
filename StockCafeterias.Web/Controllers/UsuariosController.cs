@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using StockCafeterias.Web.Utilidades;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using StockCafeterias.Datos.Contexto;
@@ -8,6 +10,7 @@ using StockCafeterias.Web.Models;
 
 namespace StockCafeterias.Web.Controllers;
 
+[Authorize(Roles = "1")]
 public class UsuariosController : Controller
 {
     private readonly StockCafeteriasContext _context;
@@ -17,37 +20,48 @@ public class UsuariosController : Controller
         _context = context;
     }
 
-    public async Task<IActionResult> Index(string? buscar, string estado = "todos")
+    private IQueryable<Usuario> Filtrar(string? buscar, string estado)
     {
         var query = _context.Usuario
             .AsNoTracking()
             .Include(u => u.IdRolNavigation)
-            .Include(u => u.IdLocalNavigation)
-            .AsQueryable();
-
+            .Include(u => u.IdLocalNavigation).AsQueryable();
         if (!string.IsNullOrWhiteSpace(buscar))
         {
             var texto = buscar.Trim();
-            query = query.Where(u =>
-                u.Nombres.Contains(texto) ||
-                u.Apellidos.Contains(texto) ||
-                u.NombreUsuario.Contains(texto));
+            query = query.Where(u => u.Nombres.Contains(texto) || u.Apellidos.Contains(texto) || u.NombreUsuario.Contains(texto));
         }
+        if (estado == "activos") query = query.Where(u => u.Estado == 1);
+        else if (estado == "inactivos") query = query.Where(u => u.Estado == 0);
+        return query;
+    }
 
-        if (estado == "activos")
-            query = query.Where(u => u.Estado == 1);
-        else if (estado == "inactivos")
-            query = query.Where(u => u.Estado == 0);
-
+    public async Task<IActionResult> Index(string? buscar, string estado = "todos", int pagina = 1)
+    {
+        const int tamanoPagina = 10;
+        var query = Filtrar(buscar, estado);
+        int total = await query.CountAsync();
+        int paginas = Math.Max(1, (int)Math.Ceiling(total / (double)tamanoPagina));
+        pagina = Math.Clamp(pagina, 1, paginas);
         ViewBag.Buscar = buscar;
         ViewBag.Estado = estado;
+        ViewBag.PaginaActual = pagina;
+        ViewBag.TotalPaginas = paginas;
+        ViewBag.TotalRegistros = total;
+        var registros = await query.OrderBy(u => u.Apellidos).ThenBy(u => u.Nombres).ThenBy(u => u.IdUsuario)
+            .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina).ToListAsync();
+        return View(registros);
+    }
 
-        var usuarios = await query
-            .OrderBy(u => u.Apellidos)
-            .ThenBy(u => u.Nombres)
-            .ToListAsync();
-
-        return View(usuarios);
+    [HttpGet]
+    public async Task<IActionResult> ExportarExcel(string? buscar, string estado = "todos")
+    {
+        var registros = await Filtrar(buscar, estado).OrderBy(u => u.Apellidos).ThenBy(u => u.Nombres).ThenBy(u => u.IdUsuario).ToListAsync();
+        var archivo = ExcelExportador.Crear(
+            new string[] { "ID", "Nombre completo", "Usuario", "Rol", "Local", "Estado" },
+            registros.Select(x => new object?[] { x.IdUsuario, x.Nombres + " " + x.Apellidos, x.NombreUsuario, x.IdRolNavigation?.Nombre, x.IdLocalNavigation?.Nombre ?? "Sin asignar", x.Estado == 1 ? "Activo" : "Inactivo" }));
+        return File(archivo, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"Usuarios_{DateTime.Now:yyyyMMdd}.xlsx");
     }
 
     public async Task<IActionResult> Details(int? id)
@@ -117,7 +131,7 @@ public class UsuariosController : Controller
             IdRol = vm.IdRol,
             IdLocal = vm.IdLocal is > 0 ? vm.IdLocal : null,
             Estado = (byte)(vm.EstadoActivo ? 1 : 0),
-            UsuarioRegistro = "web-admin",
+            UsuarioRegistro = User.Identity!.Name!,
             FechaRegistro = DateTime.Now
         };
 
@@ -200,7 +214,7 @@ public class UsuariosController : Controller
             usuario.PasswordHash = PasswordHasher.CrearHash(vm.Password);
         }
 
-        usuario.UsuarioUltModificacion = "web-admin";
+        usuario.UsuarioUltModificacion = User.Identity!.Name!;
         usuario.FechaUltModificacion = DateTime.Now;
 
         await _context.SaveChangesAsync();
@@ -232,7 +246,7 @@ public class UsuariosController : Controller
         if (usuario != null)
         {
             usuario.Estado = 0;
-            usuario.UsuarioUltModificacion = "web-admin";
+            usuario.UsuarioUltModificacion = User.Identity!.Name!;
             usuario.FechaUltModificacion = DateTime.Now;
             await _context.SaveChangesAsync();
             TempData["MensajeExito"] = $"Usuario '{usuario.NombreUsuario}' desactivado correctamente.";

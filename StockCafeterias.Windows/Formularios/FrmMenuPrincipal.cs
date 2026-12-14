@@ -13,6 +13,13 @@ public partial class FrmMenuPrincipal : Form
             throw new ArgumentNullException(nameof(usuario));
 
         InitializeComponent();
+        IsMdiContainer = true;
+        WindowState = FormWindowState.Maximized;
+        MdiChildActivate += (_, _) =>
+        {
+            pnlContenedor.Visible = ActiveMdiChild == null;
+            if (ActiveMdiChild == null) pnlContenedor.BringToFront();
+        };
     }
 
     private void FrmMenuPrincipal_Load(object sender, EventArgs e)
@@ -71,24 +78,31 @@ public partial class FrmMenuPrincipal : Form
     {
         if (_usuario.IdRol is not (1 or 2)) return;
 
-        using var frm = new FrmProducto();
-        frm.ShowDialog();
+        AbrirHijo<FrmProducto>();
     }
 
     private void btnInsumos_Click(object sender, EventArgs e)
     {
         if (_usuario.IdRol is not (1 or 2)) return;
 
-        using var frm = new FrmInsumo();
-        frm.ShowDialog();
+        AbrirHijo<FrmInsumo>();
     }
 
     private void btnUsuarios_Click(object sender, EventArgs e)
     {
         if (_usuario.IdRol != 1) return;
 
-        using var frm = new FrmUsuario();
-        frm.ShowDialog();
+        AbrirHijo<FrmUsuario>();
+    }
+
+    private void AbrirHijo<T>() where T : Form, new()
+    {
+        var abierto = MdiChildren.OfType<T>().FirstOrDefault();
+        if (abierto != null) { abierto.Activate(); return; }
+        pnlContenedor.Visible = false;
+        var hijo = new T { MdiParent = this, StartPosition = FormStartPosition.Manual };
+        hijo.Show();
+        hijo.WindowState = FormWindowState.Maximized;
     }
 
     private void btnSalir_Click(object sender, EventArgs e)
@@ -110,7 +124,6 @@ public partial class FrmMenuPrincipal : Form
         if (_usuario.IdRol is not (1 or 2))
             return;
 
-        using var frm = new FrmConsultaStockLocal();
-        frm.ShowDialog(this);
+        AbrirHijo<FrmConsultaStockLocal>();
     }
 }

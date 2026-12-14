@@ -17,6 +17,7 @@ public class HomeController : Controller
 
     public async Task<IActionResult> Index()
     {
+        if (!User.IsInRole("1") && !User.IsInRole("2")) return View();
         try
         {
             ViewBag.TotalProductos = await _context.Producto.CountAsync(p => p.Estado == 1);

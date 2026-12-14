@@ -38,59 +38,30 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="navbarPrincipal">
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                        <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active fw-semibold" : "")"
-                               asp-controller="Home" asp-action="Index">
-                                <i class="bi bi-house-door me-1"></i>Inicio
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Productos" ? "active fw-semibold" : "")"
-                               asp-controller="Productos" asp-action="Index">
-                                <i class="bi bi-cake2 me-1"></i>Productos
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Insumos" ? "active fw-semibold" : "")"
-                               asp-controller="Insumos" asp-action="Index">
-                                <i class="bi bi-box-seam me-1"></i>Insumos
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Usuarios" ? "active fw-semibold" : "")"
-                               asp-controller="Usuarios" asp-action="Index">
-                                <i class="bi bi-people me-1"></i>Usuarios
-                            </a>
-                        </li>
-                        <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle @(ViewContext.RouteData.Values["controller"]?.ToString() == "Consultas" ? "active fw-semibold" : "")"
-                               href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-bar-chart-line me-1"></i>Consultas
-                            </a>
-                            <ul class="dropdown-menu">
-                                <li>
-                                    <a class="dropdown-item" asp-controller="Consultas" asp-action="StockPorLocal">
-                                        <i class="bi bi-shop me-1"></i>Stock por Local
-                                    </a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index"><i class="bi bi-house-door me-1"></i>Inicio</a></li>
+                            @if (User.IsInRole("1") || User.IsInRole("2"))
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="Productos" asp-action="Index">Productos</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Insumos" asp-action="Index">Insumos</a></li>
+                                @if (User.IsInRole("1")) { <li class="nav-item"><a class="nav-link" asp-controller="Usuarios" asp-action="Index">Usuarios</a></li> }
+                                <li class="nav-item"><a class="nav-link" asp-controller="Cierres" asp-action="Index">Cierre diario</a></li>
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Consultas</a>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" asp-controller="Consultas" asp-action="StockPorLocal">Stock por Local</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Consultas" asp-action="AlertasPorPeriodo">Alertas por Período</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Consultas" asp-action="MovimientosPorPeriodo">Movimientos por Período</a></li>
+                                    </ul>
                                 </li>
-                                <li>
-                                    <a class="dropdown-item" asp-controller="Consultas" asp-action="AlertasPorPeriodo">
-                                        <i class="bi bi-exclamation-triangle me-1"></i>Alertas por Período
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item" asp-controller="Consultas" asp-action="MovimientosPorPeriodo">
-                                        <i class="bi bi-arrow-left-right me-1"></i>Movimientos por Período
-                                    </a>
-                                </li>
-                            </ul>
-                        </li>
-
-                    </ul>
-                    <span class="navbar-text text-light small">
-                        PA4 - ASP.NET Core MVC &amp; EF Core
-                    </span>
+                            }
+                        </ul>
+                        <span class="navbar-text text-light small me-3">@User.Identity.Name · @(User.FindFirst("RolNombre")?.Value)</span>
+                        <form asp-controller="Cuenta" asp-action="Logout" method="post" class="mb-0"><button type="submit" class="btn btn-sm btn-outline-light">Cerrar sesión</button></form>
+                    }
+                    else { <span class="navbar-text text-light ms-auto">EI - ASP.NET Core MVC</span> }
                 </div>
             </div>
         </nav>
