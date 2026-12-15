@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using StockCafeterias.Web.Utilidades;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using StockCafeterias.Datos.Contexto;
@@ -7,6 +9,7 @@ using StockCafeterias.Web.Models;
 
 namespace StockCafeterias.Web.Controllers;
 
+[Authorize(Roles = "1,2")]
 public class ProductosController : Controller
 {
     private readonly StockCafeteriasContext _context;
@@ -16,29 +19,47 @@ public class ProductosController : Controller
         _context = context;
     }
 
-    public async Task<IActionResult> Index(string? buscar, string estado = "todos")
+    private IQueryable<Producto> Filtrar(string? buscar, string estado)
     {
         var query = _context.Producto
             .AsNoTracking()
-            .Include(p => p.IdCategoriaNavigation)
-            .AsQueryable();
-
+            .Include(p => p.IdCategoriaNavigation).AsQueryable();
         if (!string.IsNullOrWhiteSpace(buscar))
         {
             var texto = buscar.Trim();
             query = query.Where(p => p.Nombre.Contains(texto));
         }
+        if (estado == "activos") query = query.Where(p => p.Estado == 1);
+        else if (estado == "inactivos") query = query.Where(p => p.Estado == 0);
+        return query;
+    }
 
-        if (estado == "activos")
-            query = query.Where(p => p.Estado == 1);
-        else if (estado == "inactivos")
-            query = query.Where(p => p.Estado == 0);
-
+    public async Task<IActionResult> Index(string? buscar, string estado = "todos", int pagina = 1)
+    {
+        const int tamanoPagina = 10;
+        var query = Filtrar(buscar, estado);
+        int total = await query.CountAsync();
+        int paginas = Math.Max(1, (int)Math.Ceiling(total / (double)tamanoPagina));
+        pagina = Math.Clamp(pagina, 1, paginas);
         ViewBag.Buscar = buscar;
         ViewBag.Estado = estado;
+        ViewBag.PaginaActual = pagina;
+        ViewBag.TotalPaginas = paginas;
+        ViewBag.TotalRegistros = total;
+        var registros = await query.OrderBy(p => p.Nombre).ThenBy(p => p.IdProducto)
+            .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina).ToListAsync();
+        return View(registros);
+    }
 
-        var productos = await query.OrderBy(p => p.Nombre).ToListAsync();
-        return View(productos);
+    [HttpGet]
+    public async Task<IActionResult> ExportarExcel(string? buscar, string estado = "todos")
+    {
+        var registros = await Filtrar(buscar, estado).OrderBy(p => p.Nombre).ThenBy(p => p.IdProducto).ToListAsync();
+        var archivo = ExcelExportador.Crear(
+            new string[] { "ID", "Producto", "Categoría", "Precio venta", "Costo promedio", "Stock máximo", "Estado" },
+            registros.Select(x => new object?[] { x.IdProducto, x.Nombre, x.IdCategoriaNavigation?.Nombre, x.PrecioVenta, x.CostoPromedio, x.StockMaximo, x.Estado == 1 ? "Activo" : "Inactivo" }));
+        return File(archivo, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"Productos_{DateTime.Now:yyyyMMdd}.xlsx");
     }
 
     public async Task<IActionResult> Details(int? id)
@@ -93,7 +114,7 @@ public class ProductosController : Controller
             StockMaximo = vm.StockMaximo,
             Foto = fotoBytes,
             Estado = (byte)(vm.EstadoActivo ? 1 : 0),
-            UsuarioRegistro = "web-admin",
+            UsuarioRegistro = User.Identity!.Name!,
             FechaRegistro = DateTime.Now
         };
 
@@ -161,7 +182,7 @@ public class ProductosController : Controller
         producto.CostoPromedio = vm.CostoPromedio;
         producto.StockMaximo = vm.StockMaximo;
         producto.Estado = (byte)(vm.EstadoActivo ? 1 : 0);
-        producto.UsuarioUltModificacion = "web-admin";
+        producto.UsuarioUltModificacion = User.Identity!.Name!;
         producto.FechaUltModificacion = DateTime.Now;
 
         await _context.SaveChangesAsync();
@@ -192,7 +213,7 @@ public class ProductosController : Controller
         if (producto != null)
         {
             producto.Estado = 0;
-            producto.UsuarioUltModificacion = "web-admin";
+            producto.UsuarioUltModificacion = User.Identity!.Name!;
             producto.FechaUltModificacion = DateTime.Now;
             await _context.SaveChangesAsync();
             TempData["MensajeExito"] = $"Producto '{producto.Nombre}' desactivado correctamente.";

@@ -1,0 +1,26 @@
+@{
+    int pagina = (int)ViewBag.PaginaActual;
+    int paginas = (int)ViewBag.TotalPaginas;
+    string buscar = ViewBag.Buscar as string ?? "";
+    string estado = ViewBag.Estado as string ?? "todos";
+}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+    <a asp-action="ExportarExcel" asp-route-buscar="@buscar" asp-route-estado="@estado" class="btn btn-success">
+        <i class="bi bi-file-earmark-excel me-1"></i>Exportar a Excel
+    </a>
+    <nav aria-label="Páginas del listado">
+        <ul class="pagination pagination-sm mb-0">
+            @if (pagina > 1)
+            {
+                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-pagina="@(pagina - 1)" asp-route-buscar="@buscar" asp-route-estado="@estado">Anterior</a></li>
+            }
+            else { <li class="page-item disabled"><span class="page-link">Anterior</span></li> }
+            <li class="page-item active"><span class="page-link">@pagina / @paginas</span></li>
+            @if (pagina < paginas)
+            {
+                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-pagina="@(pagina + 1)" asp-route-buscar="@buscar" asp-route-estado="@estado">Siguiente</a></li>
+            }
+            else { <li class="page-item disabled"><span class="page-link">Siguiente</span></li> }
+        </ul>
+    </nav>
+</div>

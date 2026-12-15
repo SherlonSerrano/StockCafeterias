@@ -22,6 +22,8 @@
 }
 
 
+@if (User.IsInRole("1") || User.IsInRole("2"))
+{
 <div class="row g-4 mb-4">
 
    
@@ -81,6 +83,8 @@
     </div>
 
    
+    @if (User.IsInRole("1"))
+    {
     <div class="col-md-4">
         <div class="card h-100">
             <div class="card-body d-flex flex-column">
@@ -107,6 +111,7 @@
             </div>
         </div>
     </div>
+    }
 
 </div>
 
@@ -190,3 +195,9 @@
     </div>
 
 </div>
+<div class="card mt-4"><div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2"><div><h5 class="mb-1 text-success">Proceso transaccional</h5><p class="text-muted mb-0">Registra el cierre diario de una cafetería con cantidades esperadas y conteos físicos.</p></div><a asp-controller="Cierres" asp-action="Index" class="btn btn-success">Registrar cierre</a></div></div>
+}
+else
+{
+    <div class="alert alert-info">Su cuenta tiene rol Invitado. No cuenta con permisos para realizar mantenimientos ni consultas.</div>
+}

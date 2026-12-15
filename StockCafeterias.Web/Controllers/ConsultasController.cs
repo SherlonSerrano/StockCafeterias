@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +9,7 @@ using StockCafeterias.Web.Models;
 
 namespace StockCafeterias.Web.Controllers;
 
+[Authorize(Roles = "1,2")]
 public class ConsultasController : Controller
 {
     private readonly StockCafeteriasContext _context;
